@@ -8,7 +8,7 @@ scene.background = new THREE.Color(0x000000);
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
 camera.position.set(4.8, 8.2, 9.5);
-camera.lookAt(0, -0.15, 0);
+camera.lookAt(0, -0.493, 0);
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -67,6 +67,8 @@ const prismGeometry = new THREE.ExtrudeGeometry(prismShape, {
   bevelThickness: 0.035,
   curveSegments: 10
 });
+// Centre the geometry so rotation uses the true vertical axis.
+prismGeometry.translate(0, 0.0933333333, -prismDepth / 2);
 prismGeometry.computeVertexNormals();
 
 const glass = new THREE.MeshPhysicalMaterial({
@@ -135,10 +137,10 @@ function makeLettering(label, color) {
 await document.fonts.load('600 184px "Noto Sans KR"');
 
 // The lettering is mapped onto the two long sloping faces, not placed in screen space.
-const triangleCenter = new THREE.Vector3(0, -0.093, 0);
+const triangleCenter = new THREE.Vector3(0, 0, 0);
 function addFaceInscription(start, end, label, color) {
-  const a = new THREE.Vector3(start[0], start[1], 0);
-  const b = new THREE.Vector3(end[0], end[1], 0);
+  const a = new THREE.Vector3(start[0], start[1] + 0.0933333333, 0);
+  const b = new THREE.Vector3(end[0], end[1] + 0.0933333333, 0);
   const edgeDirection = new THREE.Vector3().subVectors(b, a).normalize();
   const extrusionDirection = new THREE.Vector3(0, 0, 1);
 
@@ -158,12 +160,12 @@ function addFaceInscription(start, end, label, color) {
   );
 
   const face = new THREE.Mesh(
-    new THREE.PlaneGeometry(a.distanceTo(b) * 0.82, prismDepth * 0.72),
+    new THREE.PlaneGeometry(a.distanceTo(b) * 0.9, prismDepth * 0.82),
     makeLettering(label, color)
   );
 
   face.position.copy(midpoint);
-  face.position.z = prismDepth / 2;
+  face.position.z = 0;
   face.position.addScaledVector(outward, 0.018);
   face.quaternion.setFromRotationMatrix(basis);
   prism.add(face);
@@ -185,7 +187,8 @@ addFaceInscription(
 
 // The prism rests on the floor and turns around its vertical axis without travelling.
 const floorY = -1.18;
-prism.position.set(0, floorY + 0.815, 0);
+// The centred prism base is 0.687 units below its pivot.
+prism.position.set(0, floorY + 0.686667, 0);
 scene.add(prism);
 
 // A true planar reflection gives the floor a clean, dark mirror finish.
@@ -331,6 +334,55 @@ const redFlare = makeFlare("rgba(255,35,42,1)");
 const whiteFlare = makeFlare("rgba(255,255,255,1)");
 const goldFlare = makeFlare("rgba(255,194,68,1)");
 
+// Screen-space bloom gives the light a soft, frame-wide fade.
+const flareOverlay = document.createElement("canvas");
+flareOverlay.setAttribute("aria-hidden", "true");
+Object.assign(flareOverlay.style, { position: "fixed", inset: "0", width: "100%", height: "100%", pointerEvents: "none", zIndex: "2" });
+document.body.appendChild(flareOverlay);
+const flareContext = flareOverlay.getContext("2d");
+let flareWidth = 0, flareHeight = 0;
+function resizeFlareOverlay() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  flareWidth = window.innerWidth; flareHeight = window.innerHeight;
+  flareOverlay.width = Math.round(flareWidth * dpr); flareOverlay.height = Math.round(flareHeight * dpr);
+  flareContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function drawScreenFlares(red, white, gold, returnGlow, phase) {
+  const ctx = flareContext, w = flareWidth, h = flareHeight;
+  ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = "screen";
+  const cx = w * (0.5 + Math.sin(phase * Math.PI * 2) * 0.035), cy = h * 0.43;
+  const radius = Math.max(w, h) * 0.78;
+  const bloom = (x, y, r, rgb, strength) => {
+    if (strength <= 0.002) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(" + rgb + "," + (0.13 * strength) + ")");
+    g.addColorStop(0.22, "rgba(" + rgb + "," + (0.075 * strength) + ")");
+    g.addColorStop(0.58, "rgba(" + rgb + "," + (0.025 * strength) + ")");
+    g.addColorStop(1, "rgba(" + rgb + ",0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  };
+  bloom(cx - w * 0.12, cy, radius, "255,35,48", Math.max(red, returnGlow * 0.72));
+  bloom(cx + w * 0.08, cy - h * 0.04, radius * 0.82, "255,255,255", white * 1.25);
+  bloom(cx + w * 0.17, cy + h * 0.04, radius * 0.72, "255,190,75", gold * 0.9);
+  const strength = Math.min(1, red * 0.48 + white * 0.68 + gold * 0.32 + returnGlow * 0.22);
+  if (strength > 0.002) {
+    const beam = ctx.createLinearGradient(0, 0, w, 0);
+    beam.addColorStop(0, "rgba(255,255,255,0)");
+    beam.addColorStop(0.18, "rgba(255,75,82," + (0.018 * strength) + ")");
+    beam.addColorStop(0.43, "rgba(255,235,230," + (0.045 * strength) + ")");
+    beam.addColorStop(0.56, "rgba(255,255,255," + (0.055 * strength) + ")");
+    beam.addColorStop(0.78, "rgba(255,190,95," + (0.025 * strength) + ")");
+    beam.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = beam; ctx.fillRect(0, cy - h * 0.19, w, h * 0.38);
+    const vertical = ctx.createLinearGradient(0, cy - h * 0.42, 0, cy + h * 0.42);
+    vertical.addColorStop(0, "rgba(255,255,255,0)");
+    vertical.addColorStop(0.5, "rgba(255,240,235," + (0.025 * strength) + ")");
+    vertical.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = vertical; ctx.fillRect(0, cy - h * 0.42, w, h * 0.84);
+  }
+  ctx.globalCompositeOperation = "source-over";
+}
+
 const clock = new THREE.Clock();
 const cycleDuration = 12.5;
 
@@ -348,18 +400,20 @@ function resize() {
 
   if (height > width) {
     camera.position.set(5.2, 10.5, 11.8);
-    camera.fov = 43;
+    camera.fov = 38;
   } else {
     camera.position.set(4.8, 8.2, 9.5);
-    camera.fov = 36;
+    camera.fov = 31;
   }
 
-  camera.lookAt(0, -0.22, 0);
+  camera.lookAt(0, -0.493, 0);
   camera.updateProjectionMatrix();
   renderer.setSize(width, height, false);
 }
 
 window.addEventListener("resize", resize, { passive: true });
+window.addEventListener("resize", resizeFlareOverlay, { passive: true });
+resizeFlareOverlay();
 resize();
 
 function animate() {
@@ -400,6 +454,7 @@ function animate() {
   glow.material.opacity = 0.12 + red * 0.2 + gold * 0.06;
 
   renderer.render(scene, camera);
+  drawScreenFlares(red, white, gold, returnGlow, phase);
 }
 
 animate();
