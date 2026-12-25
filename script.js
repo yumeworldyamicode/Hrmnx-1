@@ -112,9 +112,9 @@ function makeLettering(label, color) {
   ctx.clearRect(0, 0, textureCanvas.width, textureCanvas.height);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  // Nanum Pen Script supports both Hangul and Latin, keeping both inscriptions
-  // in the same handwritten typeface.
-  ctx.font = '400 240px "Nanum Pen Script", cursive';
+  // Gugi supports both Hangul and Latin, keeping both inscriptions
+  // in the same geometric display typeface.
+  ctx.font = '400 190px "Gugi", sans-serif';
   ctx.fillStyle = color;
   ctx.shadowColor = color;
   ctx.shadowBlur = 12;
@@ -135,8 +135,8 @@ function makeLettering(label, color) {
   });
 }
 
-// Wait for Nanum Pen Script before rasterizing either inscription.
-await document.fonts.load('400 240px "Nanum Pen Script"');
+// Wait for Gugi before rasterizing either inscription.
+await document.fonts.load('400 190px "Gugi"');
 
 // The lettering is mapped to each sloping face. The Korean inscription sits
 // recessed inside the glass on both sloping faces.
