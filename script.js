@@ -123,6 +123,9 @@ function makeLettering(label, color) {
   });
 }
 
+// Wait for the Korean glyphs before rasterizing the inscription onto its glass face.
+await document.fonts.load('600 184px "Noto Sans KR"');
+
 // The lettering is mapped onto the two long sloping faces, not placed in screen space.
 const triangleCenter = new THREE.Vector3(0, -0.093, 0);
 function addFaceInscription(start, end, label, color) {
