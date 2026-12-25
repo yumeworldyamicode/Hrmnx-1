@@ -111,9 +111,11 @@ function makeLettering(label, color) {
   ctx.clearRect(0, 0, textureCanvas.width, textureCanvas.height);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  // Futura is used for Latin glyphs. Hangul falls back to a Korean font because
+  // standard Futura font files do not contain Korean characters.
   ctx.font = label === "파이어"
-    ? '600 184px "Noto Sans KR", "Malgun Gothic", sans-serif'
-    : '500 190px "Arial", sans-serif';
+    ? '600 184px "Futura", "Futura PT", "Century Gothic", "Noto Sans KR", "Malgun Gothic", sans-serif'
+    : '500 190px "Futura", "Futura PT", "Century Gothic", sans-serif';
   ctx.fillStyle = color;
   ctx.shadowColor = color;
   ctx.shadowBlur = 12;
@@ -127,7 +129,7 @@ function makeLettering(label, color) {
     map: texture,
     transparent: true,
     opacity: 0.98,
-    side: THREE.DoubleSide,
+    side: THREE.FrontSide,
     depthWrite: false,
     toneMapped: false
   });
@@ -135,10 +137,12 @@ function makeLettering(label, color) {
 
 // Wait for the Korean glyphs before rasterizing the inscription onto its glass face.
 await document.fonts.load('600 184px "Noto Sans KR"');
+await document.fonts.load('500 190px "Futura"');
 
-// The lettering is mapped onto the two long sloping faces, not placed in screen space.
+// The lettering is mapped to each sloping face. The Korean inscription sits
+// just inside the glass, while the PYRE lettering keeps its subtle outer placement.
 const triangleCenter = new THREE.Vector3(0, 0, 0);
-function addFaceInscription(start, end, label, color) {
+function addFaceInscription(start, end, label, color, inset = 0.018) {
   const a = new THREE.Vector3(start[0], start[1] + 0.0933333333, 0);
   const b = new THREE.Vector3(end[0], end[1] + 0.0933333333, 0);
   const edgeDirection = new THREE.Vector3().subVectors(b, a).normalize();
@@ -166,7 +170,7 @@ function addFaceInscription(start, end, label, color) {
 
   face.position.copy(midpoint);
   face.position.z = 0;
-  face.position.addScaledVector(outward, 0.018);
+  face.position.addScaledVector(outward, -inset);
   face.quaternion.setFromRotationMatrix(basis);
   prism.add(face);
 }
@@ -175,14 +179,16 @@ addFaceInscription(
   [-1.22, -0.78],
   [0.02, 1.28],
   "파이어",
-  "#fff5f5"
+  "#fff5f5",
+  0.045
 );
 
 addFaceInscription(
   [1.22, -0.78],
   [0.02, 1.28],
   "PYRE",
-  "#fff0ed"
+  "#fff0ed",
+  -0.018
 );
 
 // The prism rests on the floor and turns around its vertical axis without travelling.
