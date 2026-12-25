@@ -85,7 +85,8 @@ const glass = new THREE.MeshPhysicalMaterial({
   side: THREE.DoubleSide,
   attenuationColor: new THREE.Color(0xf4e5e8),
   attenuationDistance: 3.6,
-  envMapIntensity: 2.35
+  envMapIntensity: 2.35,
+  depthWrite: false
 });
 
 const prism = new THREE.Group();
@@ -142,36 +143,40 @@ await document.fonts.load('500 190px "Futura"');
 // The lettering is mapped to each sloping face. The Korean inscription sits
 // just inside the glass, while the PYRE lettering keeps its subtle outer placement.
 const triangleCenter = new THREE.Vector3(0, 0, 0);
-function addFaceInscription(start, end, label, color, inset = 0.018) {
+function addFaceInscription(start, end, label, color, inset = 0.12) {
   const a = new THREE.Vector3(start[0], start[1] + 0.0933333333, 0);
   const b = new THREE.Vector3(end[0], end[1] + 0.0933333333, 0);
   const edgeDirection = new THREE.Vector3().subVectors(b, a).normalize();
   const extrusionDirection = new THREE.Vector3(0, 0, 1);
+  const midpoint = a.clone().add(b).multiplyScalar(0.5);
 
-  let outward = new THREE.Vector3()
+  // Find the outward normal for this particular sloping face.
+  const inward = triangleCenter.clone().sub(midpoint);
+  const outward = new THREE.Vector3()
     .crossVectors(edgeDirection, extrusionDirection)
     .normalize();
+  if (outward.dot(inward) > 0) outward.negate();
 
-  const midpoint = a.clone().add(b).multiplyScalar(0.5);
-  if (outward.dot(triangleCenter.clone().sub(midpoint)) > 0) {
-    outward.negate();
-  }
-
+  // Build a right-handed coordinate frame for BOTH slopes. The previous
+  // frame became mirrored on one side, which could make its text disappear.
+  const verticalAxis = new THREE.Vector3()
+    .crossVectors(outward, edgeDirection)
+    .normalize();
   const basis = new THREE.Matrix4().makeBasis(
     edgeDirection,
-    extrusionDirection,
+    verticalAxis,
     outward
   );
 
   const face = new THREE.Mesh(
-    new THREE.PlaneGeometry(a.distanceTo(b) * 0.9, prismDepth * 0.82),
+    new THREE.PlaneGeometry(a.distanceTo(b) * 0.9, prismDepth * 0.72),
     makeLettering(label, color)
   );
 
   face.position.copy(midpoint);
-  face.position.z = 0;
   face.position.addScaledVector(outward, -inset);
   face.quaternion.setFromRotationMatrix(basis);
+  face.renderOrder = 1;
   prism.add(face);
 }
 
@@ -180,7 +185,7 @@ addFaceInscription(
   [0.02, 1.28],
   "파이어",
   "#fff5f5",
-  0.045
+  0.12
 );
 
 addFaceInscription(
@@ -188,7 +193,7 @@ addFaceInscription(
   [0.02, 1.28],
   "PYRE",
   "#fff0ed",
-  -0.018
+  0.12
 );
 
 // The prism rests on the floor and turns around its vertical axis without travelling.
