@@ -132,6 +132,7 @@ function makeLettering(label, color) {
     opacity: 0.98,
     side: THREE.FrontSide,
     depthWrite: false,
+    depthTest: false,
     toneMapped: false
   });
 }
@@ -141,7 +142,7 @@ await document.fonts.load('600 184px "Noto Sans KR"');
 await document.fonts.load('500 190px "Futura"');
 
 // The lettering is mapped to each sloping face. The Korean inscription sits
-// just inside the glass, while the PYRE lettering keeps its subtle outer placement.
+// recessed inside the glass on both sloping faces.
 const triangleCenter = new THREE.Vector3(0, 0, 0);
 function addFaceInscription(start, end, label, color, inset = 0.12) {
   const a = new THREE.Vector3(start[0], start[1] + 0.0933333333, 0);
@@ -157,8 +158,7 @@ function addFaceInscription(start, end, label, color, inset = 0.12) {
     .normalize();
   if (outward.dot(inward) > 0) outward.negate();
 
-  // Build a right-handed coordinate frame for BOTH slopes. The previous
-  // frame became mirrored on one side, which could make its text disappear.
+  // Build a right-handed coordinate frame for both slopes.
   const verticalAxis = new THREE.Vector3()
     .crossVectors(outward, edgeDirection)
     .normalize();
@@ -176,7 +176,7 @@ function addFaceInscription(start, end, label, color, inset = 0.12) {
   face.position.copy(midpoint);
   face.position.addScaledVector(outward, -inset);
   face.quaternion.setFromRotationMatrix(basis);
-  face.renderOrder = 1;
+  face.renderOrder = 10;
   prism.add(face);
 }
 
@@ -185,7 +185,7 @@ addFaceInscription(
   [0.02, 1.28],
   "파이어",
   "#fff5f5",
-  0.12
+  0.18
 );
 
 addFaceInscription(
