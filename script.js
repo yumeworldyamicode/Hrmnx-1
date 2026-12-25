@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/objects/Reflector.js";
+import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js";
 
 const canvas = document.querySelector("#prism-scene");
 const scene = new THREE.Scene();
@@ -18,7 +19,14 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.32;
+
+// A reflection environment for the glass; the visible background remains pure black.
+const pmrem = new THREE.PMREMGenerator(renderer);
+const studioEnvironment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+scene.environment = studioEnvironment;
+scene.environmentIntensity = 1.65;
+pmrem.dispose();
 
 scene.add(new THREE.AmbientLight(0x9ca5c0, 0.34));
 
@@ -63,19 +71,19 @@ prismGeometry.computeVertexNormals();
 
 const glass = new THREE.MeshPhysicalMaterial({
   color: 0xe9f0ff,
-  metalness: 0.025,
-  roughness: 0.045,
-  transmission: 0.94,
-  thickness: 1.35,
-  ior: 1.52,
+  metalness: 0.0,
+  roughness: 0.018,
+  transmission: 0.985,
+  thickness: 2.1,
+  ior: 1.49,
   transparent: true,
   opacity: 0.96,
   clearcoat: 1,
-  clearcoatRoughness: 0.018,
+  clearcoatRoughness: 0.006,
   side: THREE.DoubleSide,
   attenuationColor: new THREE.Color(0xf4e5e8),
   attenuationDistance: 3.6,
-  envMapIntensity: 1.4
+  envMapIntensity: 2.35
 });
 
 const prism = new THREE.Group();
@@ -86,9 +94,9 @@ const edges = new THREE.EdgesGeometry(prismGeometry, 14);
 prism.add(new THREE.LineSegments(
   edges,
   new THREE.LineBasicMaterial({
-    color: 0xe8edff,
+    color: 0xdceaff,
     transparent: true,
-    opacity: 0.3
+    opacity: 0.58
   })
 ));
 
@@ -232,11 +240,12 @@ function makeFlare(color) {
   const cy = 256;
 
   // Soft outer bloom.
-  const bloom = ctx.createRadialGradient(cx, cy, 1, cx, cy, 185);
-  bloom.addColorStop(0, "rgba(255,255,255,.98)");
-  bloom.addColorStop(0.025, color);
-  bloom.addColorStop(0.12, color.replace("1)", ".48)"));
-  bloom.addColorStop(0.34, color.replace("1)", ".12)"));
+  const bloom = ctx.createRadialGradient(cx, cy, 0, cx, cy, 145);
+  bloom.addColorStop(0, "rgba(255,255,255,1)");
+  bloom.addColorStop(0.018, "rgba(255,255,255,.98)");
+  bloom.addColorStop(0.055, color);
+  bloom.addColorStop(0.16, color.replace("1)", ".38)"));
+  bloom.addColorStop(0.34, color.replace("1)", ".075)"));
   bloom.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = bloom;
   ctx.fillRect(0, 0, 512, 512);
@@ -250,7 +259,7 @@ function makeFlare(color) {
   streak.addColorStop(0.72, color.replace("1)", ".08)"));
   streak.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = streak;
-  ctx.fillRect(18, cy - 2.2, 476, 4.4);
+  ctx.fillRect(12, cy - 1.4, 488, 2.8);
 
   const vertical = ctx.createLinearGradient(0, 42, 0, 470);
   vertical.addColorStop(0, "rgba(255,255,255,0)");
@@ -383,9 +392,9 @@ function animate() {
   whiteFlare.material.opacity = white * 0.96;
   goldFlare.material.opacity = gold * 0.82;
 
-  const flareScale = 1.35 + white * 0.45;
+  const flareScale = 1.8 + white * 0.7;
   whiteFlare.scale.set(flareScale * 1.45, flareScale * 0.9, 1);
-  redFlare.scale.set((1.45 + red * 0.35) * 1.5, 1.45 + red * 0.35, 1);
+  redFlare.scale.set((1.9 + red * 0.45) * 1.65, 1.9 + red * 0.45, 1);
   goldFlare.scale.set(1.9, 1.15, 1);
 
   glow.material.opacity = 0.12 + red * 0.2 + gold * 0.06;
