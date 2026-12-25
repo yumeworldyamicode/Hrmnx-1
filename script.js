@@ -112,11 +112,9 @@ function makeLettering(label, color) {
   ctx.clearRect(0, 0, textureCanvas.width, textureCanvas.height);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  // Futura is used for Latin glyphs. Hangul falls back to a Korean font because
-  // standard Futura font files do not contain Korean characters.
-  ctx.font = label === "파이어"
-    ? '600 184px "Futura", "Futura PT", "Century Gothic", "Noto Sans KR", "Malgun Gothic", sans-serif'
-    : '500 190px "Futura", "Futura PT", "Century Gothic", sans-serif';
+  // Nanum Pen Script supports both Hangul and Latin, keeping both inscriptions
+  // in the same handwritten typeface.
+  ctx.font = '400 240px "Nanum Pen Script", cursive';
   ctx.fillStyle = color;
   ctx.shadowColor = color;
   ctx.shadowBlur = 12;
@@ -137,9 +135,8 @@ function makeLettering(label, color) {
   });
 }
 
-// Wait for the Korean glyphs before rasterizing the inscription onto its glass face.
-await document.fonts.load('600 184px "Noto Sans KR"');
-await document.fonts.load('500 190px "Futura"');
+// Wait for Nanum Pen Script before rasterizing either inscription.
+await document.fonts.load('400 240px "Nanum Pen Script"');
 
 // The lettering is mapped to each sloping face. The Korean inscription sits
 // recessed inside the glass on both sloping faces.
