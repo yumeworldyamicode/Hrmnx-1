@@ -135,8 +135,14 @@ function makeLettering(label, color) {
   });
 }
 
-// Wait for Gugi before rasterizing either inscription.
-await document.fonts.load('400 190px "Gugi"');
+// Explicitly request the Hangul and Latin glyph subsets before drawing.
+// Passing the actual text is important: without it, the browser may only
+// preload the Latin subset of a unicode-range-split Google Font.
+await document.fonts.load('400 190px "Gugi"', "파이어PYRE");
+await document.fonts.ready;
+if (!document.fonts.check('400 190px "Gugi"', "파이어PYRE")) {
+  console.warn("Gugi did not finish loading for every inscription glyph.");
+}
 
 // The lettering is mapped to each sloping face. The Korean inscription sits
 // recessed inside the glass on both sloping faces.
