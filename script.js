@@ -193,7 +193,7 @@ addFaceInscription(
   [0.02, 1.28],
   "PYRE",
   "#fff0ed",
-  0.12
+  0.18
 );
 
 // The prism rests on the floor and turns around its vertical axis without travelling.
